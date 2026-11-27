@@ -19,7 +19,7 @@ app.use('/api/user', userRoutes);
 app.use('/frontend', express.static(path.join(projectRoot, 'frontend')));
 app.use('/assets', express.static(path.join(projectRoot, 'assets')));
 app.use('/data', express.static(path.join(projectRoot, 'data')));
-app.get('/', (req, res) => res.sendFile(path.join(projectRoot, 'index.html')));
+app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(projectRoot, 'index.html')));
 app.get(['/signup', '/signup.html'], (req, res) => res.sendFile(path.join(projectRoot, 'signup.html')));
 app.get(['/login', '/login.html'], (req, res) => res.sendFile(path.join(projectRoot, 'login.html')));
 

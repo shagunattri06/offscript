@@ -57,7 +57,7 @@ form.addEventListener('submit', async (event) => {
       }
       auth.showMessage(message, 'Account created! Taking you to the store...', 'auth-message success');
       setTimeout(() => {
-        window.location.href = '/';
+        window.location.href = 'index.html';
       }, 600);
     } else {
       auth.showMessage(message, data.message || 'Something went wrong.', 'auth-message error');

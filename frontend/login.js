@@ -47,7 +47,7 @@ form.addEventListener('submit', async (event) => {
 
       auth.showMessage(message, 'Welcome back! Redirecting...', 'auth-message success');
       setTimeout(() => {
-        window.location.href = '/';
+        window.location.href = 'index.html';
       }, 500);
     } else {
       auth.showMessage(message, data.message || 'Invalid email or password.', 'auth-message error');

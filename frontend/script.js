@@ -201,13 +201,13 @@ function renderAccountUI() {
   } else {
     accountLink.textContent = 'Log in';
     accountLink.classList.remove('signed-in');
-    accountLink.setAttribute('href', '/login');
+    accountLink.setAttribute('href', 'login.html');
     accountLink.removeAttribute('title');
     logoutButton.hidden = true;
 
     mobileAccountLink.textContent = 'Log in / Sign up';
     mobileAccountLink.dataset.action = '';
-    mobileAccountLink.setAttribute('href', '/login');
+    mobileAccountLink.setAttribute('href', 'login.html');
   }
 }
 
