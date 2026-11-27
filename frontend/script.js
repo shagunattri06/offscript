@@ -99,10 +99,14 @@ let chosenColor = null;        // color picked in quick view
 let lastFocusedButton = null;  // remembers which button opened a drawer
 let toastTimer = null;
 
+// Auth helper (shared with login.js and signup.js)
+const auth = window.OFFSCRIPT_AUTH;
+let currentUser = null;
+
 // The cart is a list of objects like { id: 'p1', size: 'M', color: 'Pink', qty: 2 }
 // The wishlist is a list of product ids like ['p1', 'p4']. Both are loaded from localStorage.
-let cart = loadList('offscript_y2k_cart');
-let wishlist = loadList('offscript_y2k_wish');
+let cart = auth.loadList(auth.CART_KEY);
+let wishlist = auth.loadList(auth.WISH_KEY);
 
 // Does the visitor prefer less motion? (system setting)
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -163,26 +167,110 @@ function getStockText(product) {
   return 'In stock';
 }
 
-// localStorage only stores text, so we convert the list to text (JSON) when saving
-// and back to a list when loading. try/catch stops the page breaking if storage is blocked.
-function loadList(key) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (saved) {
-      return saved;
-    }
-  } catch (error) {
-    console.log('Could not read localStorage');
+// Persists bag and wishlist locally, and syncs to MongoDB when signed in
+function persistUserState() {
+  auth.saveList(auth.CART_KEY, cart);
+  auth.saveList(auth.WISH_KEY, wishlist);
+  const token = auth.getToken();
+  if (currentUser && token) {
+    auth.syncStateToServer(token, cart, wishlist).catch(function (err) {
+      console.log('Could not sync account state:', err);
+    });
   }
-  return [];
 }
 
-function saveList(key, list) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list));
-  } catch (error) {
-    console.log('Could not save to localStorage');
+function renderAccountUI() {
+  const accountLink = document.querySelector('#btn-account');
+  const logoutButton = document.querySelector('#btn-logout');
+  const mobileAccountLink = document.querySelector('#nav-account');
+  if (!accountLink || !logoutButton || !mobileAccountLink) {
+    return;
   }
+
+  if (currentUser) {
+    const firstName = (currentUser.name || 'Account').trim().split(/\s+/)[0];
+    accountLink.textContent = 'Hi, ' + firstName;
+    accountLink.classList.add('signed-in');
+    accountLink.removeAttribute('href');
+    accountLink.setAttribute('title', 'Signed in as ' + currentUser.email);
+    logoutButton.hidden = false;
+
+    mobileAccountLink.textContent = 'Log out (' + firstName + ')';
+    mobileAccountLink.dataset.action = 'logout';
+    mobileAccountLink.setAttribute('href', '#logout');
+  } else {
+    accountLink.textContent = 'Log in';
+    accountLink.classList.remove('signed-in');
+    accountLink.setAttribute('href', '/login');
+    accountLink.removeAttribute('title');
+    logoutButton.hidden = true;
+
+    mobileAccountLink.textContent = 'Log in / Sign up';
+    mobileAccountLink.dataset.action = '';
+    mobileAccountLink.setAttribute('href', '/login');
+  }
+}
+
+function syncHeartButtons() {
+  const hearts = document.querySelectorAll('.wish');
+  for (let i = 0; i < hearts.length; i++) {
+    const saved = isInWishlist(hearts[i].dataset.wish);
+    hearts[i].setAttribute('aria-pressed', String(saved));
+    hearts[i].textContent = saved ? '♥' : '♡';
+  }
+}
+
+async function loadSession() {
+  const token = auth.getToken();
+  if (!token) {
+    currentUser = null;
+    renderAccountUI();
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/auth/me', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 404) {
+        auth.clearToken();
+      }
+      currentUser = null;
+      renderAccountUI();
+      return;
+    }
+
+    const data = await response.json();
+    if (data.user) {
+      currentUser = data.user;
+      cart = Array.isArray(data.user.cart) ? data.user.cart : [];
+      wishlist = Array.isArray(data.user.wishlist) ? data.user.wishlist : [];
+      auth.saveList(auth.CART_KEY, cart);
+      auth.saveList(auth.WISH_KEY, wishlist);
+      renderAccountUI();
+      renderCart();
+      renderWishlist();
+      syncHeartButtons();
+    }
+  } catch (err) {
+    console.log('Could not verify session:', err);
+    renderAccountUI();
+  }
+}
+
+function logoutUser() {
+  auth.clearToken();
+  currentUser = null;
+  cart = [];
+  wishlist = [];
+  auth.saveList(auth.CART_KEY, cart);
+  auth.saveList(auth.WISH_KEY, wishlist);
+  renderAccountUI();
+  renderCart();
+  renderWishlist();
+  syncHeartButtons();
+  showToast('Logged out.');
 }
 
 function isInWishlist(id) {
@@ -468,7 +556,7 @@ function addToCart(id, size, color) {
     cart.push({ id: id, size: size, color: color, qty: 1 });
   }
 
-  saveList('offscript_y2k_cart', cart);
+  persistUserState();
   renderCart();
   showToast(product.name + ' added to bag ✦');
 
@@ -507,7 +595,7 @@ function changeQuantity(id, size, color, delta) {
     cart = newCart;
   }
 
-  saveList('offscript_y2k_cart', cart);
+  persistUserState();
   renderCart();
 }
 
@@ -577,7 +665,7 @@ function toggleWishlist(id) {
     showToast('Saved to wishlist ♥');
   }
 
-  saveList('offscript_y2k_wish', wishlist);
+  persistUserState();
   renderWishlist();
 
   // Update the heart buttons on the cards without redrawing the whole grid
@@ -1038,6 +1126,14 @@ function setupEvents() {
   });
   document.querySelector('#btn-cart').addEventListener('click', function () { openDrawer(cartDrawer); });
   document.querySelector('#btn-wish').addEventListener('click', function () { openDrawer(wishDrawer); });
+  document.querySelector('#btn-logout').addEventListener('click', logoutUser);
+  document.querySelector('#nav-account').addEventListener('click', function (event) {
+    if (event.currentTarget.dataset.action === 'logout') {
+      event.preventDefault();
+      logoutUser();
+      setMenu(false);
+    }
+  });
   toTopButton.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   document.querySelector('#checkout').addEventListener('click', function () {
@@ -1088,6 +1184,8 @@ async function startWebsite() {
   selectTimeline(TIMELINES[0].id, false);   // show the first timeline, but do not dim the shop yet
   renderCart();
   renderWishlist();
+  renderAccountUI();
+  loadSession();
 
   setupEvents();
   setupMagneticButtons();

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | OFFSCRIPT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Instrument+Serif&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="frontend/style.css">
+  <link rel="stylesheet" href="frontend/signup.css">
+</head>
+<body>
+  <main class="signup-page">
+    <form id="login-form" class="signup-card" novalidate>
+      <a href="/" class="signup-back">&larr; Back to store</a>
+      <h1>Welcome back</h1>
+      <p class="signup-sub">Log in to access your saved bag and wishlist.</p>
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required autocomplete="email">
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+
+      <button type="submit" id="login-btn">Log in</button>
+      <p id="login-message" class="auth-message" role="status"></p>
+      <p class="auth-switch">New to OFFSCRIPT? <a href="/signup">Create account</a></p>
+    </form>
+  </main>
+  <script src="frontend/auth.js"></script>
+  <script src="frontend/login.js"></script>
+</body>
+</html>

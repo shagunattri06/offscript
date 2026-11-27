@@ -170,7 +170,7 @@ header.stuck { box-shadow: 0 10px 34px rgba(23, 21, 43, 0.22); }
 .logo sup { font-size: 13px; color: var(--pink); }
 
 nav { display: flex; gap: 26px; }
-nav a, .tools button {
+nav a, .tools button, .tools a {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -179,7 +179,9 @@ nav a, .tools button {
   padding: 6px 0;
   border-bottom: 2px solid transparent;
 }
-nav a:hover, .tools button:hover { border-bottom-color: var(--pink); }
+nav a:hover, .tools button:hover, .tools a:hover { border-bottom-color: var(--pink); }
+.mobile-account { display: none; }
+#btn-account.signed-in { color: var(--purple); border-bottom-color: transparent; }
 
 .tools { display: flex; align-items: center; gap: 16px; }
 .count { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 999px; background: var(--navy); color: var(--pearl); text-align: center; font-size: 11px; }
@@ -572,7 +574,8 @@ body.no-scroll { overflow: hidden; }
 }
 
 @media (max-width: 560px) {
-  #btn-account { display: none; }
+  #btn-account, #btn-logout { display: none; }
+  .mobile-account { display: block; }
   .hero-h { font-size: 4.6rem; }
   .big { font-size: 3.2rem; }
 }
